@@ -300,13 +300,13 @@ def format_axis_x_label(dev: Any, p_dict: dict, k_dict: dict, logger: dict) -> N
 
 # =============================================================================
 def _axis_min_max(data_min: float, data_max: float, min_wanted: Any, max_wanted: Any) -> Tuple[float, float]:
-    """Compute axis bounds, nudging zero-valued extremes and padding automatic ('none') bounds.
+    """Compute axis bounds, padding automatic ('none') bounds.
 
     Shared by format_axis_x_min_max(), format_axis_y1_min_max(), and format_axis_y2_min_max(): all
     three apply this identical bound-computation algorithm to different p_dict keys and axes.
-    Setting limits before plotting disables matplotlib's autoscaling, so a small asymmetric padding
-    is computed from the data range for any bound left on 'none', and an exact-zero data extreme is
-    nudged to a very small non-zero value first to avoid a degenerate (zero-width) padding term.
+    Setting limits before plotting disables matplotlib's autoscaling, so a small padding is
+    computed from the data for any bound left on 'none'. The padding is never more than 5% of the
+    value. When every value is zero, an automatic maximum is set to 1.
 
     Args:
         data_min (float): The minimum value in the data being plotted.
@@ -317,27 +317,22 @@ def _axis_min_max(data_min: float, data_max: float, min_wanted: Any, max_wanted:
     Returns:
         Tuple[float, float]: The (axis_min, axis_max) bounds to pass to plt.xlim()/plt.ylim().
     """
-    if data_min == 0:
-        data_min = 0.000001
+    def padding(value: float) -> float:
+        """Return the padding for a bound: up to 5% of the value, and proportionally less for large values."""
+        return abs(value) * min(0.05, 1 / abs(value) ** 1.25) if value else 0.0
 
-    if data_max == 0:
-        data_max = 0.000001
+    auto_min = isinstance(min_wanted, str) and min_wanted.lower() == 'none'
+    auto_max = isinstance(max_wanted, str) and max_wanted.lower() == 'none'
 
-    if isinstance(min_wanted, str) and min_wanted.lower() == 'none':
-        if data_min > 0:
-            axis_min = data_min * (1 - (1 / abs(data_min) ** 1.25))
-        else:
-            axis_min = data_min * (1 + (1 / abs(data_min) ** 1.25))
-    else:
-        axis_min = float(min_wanted)
+    axis_min = data_min - padding(data_min) if auto_min else float(min_wanted)
 
-    if isinstance(max_wanted, str) and max_wanted.lower() == 'none':
-        if data_max > 0:
-            axis_max = data_max * (1 + (1 / abs(data_max) ** 1.25))
-        else:
-            axis_max = data_max * (1 - (1 / abs(data_max) ** 1.25))
-    else:
+    if not auto_max:
         axis_max = float(max_wanted)
+    elif data_min == data_max == 0:
+        # There's no range to scale to when every value is zero.
+        axis_max = 1.0
+    else:
+        axis_max = data_max + padding(data_max)
 
     return axis_min, axis_max
 
@@ -347,9 +342,7 @@ def format_axis_x_min_max(p_dict: dict, logger: dict) -> None:
     """Set explicit minimum and maximum bounds for the X axis.
 
     Reads the desired min/max from p_dict and applies them via plt.xlim(). When a bound is set to
-    'none', a small padding is computed automatically from the data range. Setting limits before
-    plotting disables autoscaling, so this method uses a nudge-from-zero trick to avoid degenerate
-    limits when the data minimum or maximum is exactly zero.
+    'none', a small padding is computed automatically from the data (see _axis_min_max()).
 
     Args:
         p_dict (dict): Plotting parameters dictionary containing 'data_array', 'xAxisMin', and 'xAxisMax'.
@@ -633,9 +626,7 @@ def format_axis_y1_min_max(p_dict: dict, logger: dict) -> None:
     """Set explicit minimum and maximum bounds for the Y1 axis.
 
     Reads the desired min/max from p_dict and applies them via plt.ylim(). When a bound is set to
-    'none', a small padding is computed automatically from the data range. Setting limits before
-    plotting disables autoscaling, so this method uses a nudge-from-zero trick to avoid degenerate
-    limits when the data minimum or maximum is exactly zero.
+    'none', a small padding is computed automatically from the data (see _axis_min_max()).
 
     Args:
         p_dict (dict): Plotting parameters dictionary containing 'data_array', 'yAxisMin', and 'yAxisMax'.
@@ -738,7 +729,7 @@ def format_axis_y2_min_max(p_dict: dict, logger: dict, data_key: str = 'data_arr
     plt.ylim() against matplotlib's current axes (so this must be called while the intended Y2
     axes object is current, e.g. right after plotting to it). When a bound is set to 'none', a
     small padding is computed automatically from the data range in p_dict[data_key]. This mirrors
-    format_axis_y1_min_max()'s nudge-from-zero behavior exactly; data_key defaults to 'data_array'
+    format_axis_y1_min_max()'s padding behavior exactly; data_key defaults to 'data_array'
     for symmetry with the Y1 version, but callers with a second, Y2-specific data series (e.g. a
     twinx chart) should pass that key explicitly, since 'data_array' is commonly already claimed
     by the Y1 series.

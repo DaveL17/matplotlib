@@ -115,6 +115,7 @@ try:
         TEXT_TO_PLOT,
         transform=ax.transAxes,
         fontname=P_DICT['fontMain'],
+        fontsize=float(PROPS.get('multilineFontSize', 10)),
         verticalalignment='top'
     )
 

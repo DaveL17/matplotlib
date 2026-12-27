@@ -22,7 +22,7 @@ PROPS: dict               = PAYLOAD['props']
 CHART_NAME: str           = PROPS['name']
 PLUG_DICT: dict           = PAYLOAD['prefs']
 GROUP_COLORS: List[str]   = []
-
+GROUP_NUMBERS: List[int]  = []  # The number of each plotted group, in the same order as the headers
 
 chart_tools.chart_startup(file_name=__file__, props=PROPS, plug_dict=PLUG_DICT, payload=PAYLOAD, logger=LOG)
 
@@ -77,6 +77,7 @@ try:
 
             # Pull the headers
             P_DICT['headers'].append(data_column[0][1])
+            GROUP_NUMBERS.append(thing)
             del data_column[0]
 
             # Pull the observations into distinct lists for charting.
@@ -161,7 +162,6 @@ try:
     if P_DICT['showLegend']:
 
         # Amend the headers if there are any custom legend entries defined.
-        counter = 1
         legend_styles = []
         labels = []
 
@@ -175,26 +175,25 @@ try:
         headers = P_DICT['headers']
         # headers = [_ for _ in P_DICT['headers']]
         # headers = [_.decode('utf-8') for _ in P_DICT['headers']]
-        for header in headers:
+        for index, (number, header) in enumerate(zip(GROUP_NUMBERS, headers)):
 
-            if P_DICT[f'group{counter}Legend'] == "":
+            if P_DICT[f'group{number}Legend'] == "":
                 labels.append(header)
             else:
-                labels.append(P_DICT[f'group{counter}Legend'])
+                labels.append(P_DICT[f'group{number}Legend'])
 
             legend_styles.append(
                 tuple(plt.plot(
                     [],
-                    color=P_DICT[f'group{counter}MarkerColor'],
+                    color=P_DICT[f'group{number}MarkerColor'],
                     linestyle='',
-                    marker=P_DICT[f'group{counter}Marker'],
-                    markerfacecolor=final_colors[counter-1],
+                    marker=P_DICT[f'group{number}Marker'],
+                    markerfacecolor=final_colors[index],
                     markeredgewidth=.8,
-                    markeredgecolor=P_DICT[f'group{counter}MarkerColor']
+                    markeredgecolor=P_DICT[f'group{number}MarkerColor']
                 )
                 )
             )
-            counter += 1
 
         # Reorder the headers so that they fill by row instead of by column
         iter_headers   = itertools.chain(*[labels[i::num_col] for i in range(num_col)])

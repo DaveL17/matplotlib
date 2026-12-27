@@ -24,6 +24,7 @@ CHART_NAME: str           = PROPS['name']
 PLUG_DICT: dict           = PAYLOAD['prefs']
 BAR_COLORS: List[str]     = []
 DATES_TO_DICT: list       = []
+BAR_NUMBERS: List[int]    = []  # The number of each plotted bar, in the same order as the headers
 
 chart_tools.chart_startup(file_name=__file__, props=PROPS, plug_dict=PLUG_DICT, payload=PAYLOAD, logger=LOG)
 
@@ -72,6 +73,7 @@ try:
 
             # Pull the headers
             P_DICT['headers'].append(data_column[0][1])
+            BAR_NUMBERS.append(thing)
             del data_column[0]
 
             # Pull the observations into distinct lists for charting.
@@ -161,17 +163,15 @@ try:
     if P_DICT['showLegend']:
 
         # Amend the headers if there are any custom legend entries defined.
-        counter = 1
         final_headers = []
         headers = P_DICT['headers']
         # headers = [_ for _ in P_DICT['headers']]
         # headers = [_.decode('utf-8') for _ in P_DICT['headers']]
-        for header in headers:
-            if P_DICT[f'bar{counter}Legend'] == "":
+        for number, header in zip(BAR_NUMBERS, headers):
+            if P_DICT[f'bar{number}Legend'] == "":
                 final_headers.append(header)
             else:
-                final_headers.append(P_DICT[f'bar{counter}Legend'])
-            counter += 1
+                final_headers.append(P_DICT[f'bar{number}Legend'])
 
         # Set the legend
         # Reorder the headers so that they fill by row instead of by column

@@ -1,4 +1,11 @@
 ### v2025.2.6
+- Fixes the font size setting of multiline text devices being ignored, so text was always drawn at the default size and
+  could run past the edge of the image.
+- Fixes custom legend labels being applied to the wrong source in area, bar (flow), line, and scatter charts when a
+  lower-numbered source was unused or suppressed.
+- Fixes automatic axis limits adding far too much padding to small values, which made them look like zero. The padding
+  is now at most 5% of the value, and data that are all zero get an axis maximum of 1.
+- Fixes `plugin.log` entries showing `%s` instead of the device name or other details.
 - Fixes the CSV Engine logging a `KeyError` traceback when a data element's source device no longer has the
   configured state (e.g., after replacing a device with a different model). It now logs a warning naming the
   element, device, and state, and records `NaN`.

@@ -25,6 +25,7 @@ X_OBS: Any                  = ''
 Y_OBS_TUPLE: Tuple          = ()  # Y values
 Y_OBS_TUPLE_REL: Dict       = {}  # Y values relative to chart (cumulative value)
 Y_COLORS_TUPLE: Tuple       = ()  # Y area colors
+AREA_NUMBERS: List[int]     = []  # The number of each plotted area, in the same order as the headers
 
 chart_tools.chart_startup(file_name=__file__, props=PROPS, plug_dict=PLUG_DICT, payload=PAYLOAD, logger=LOG)
 
@@ -70,6 +71,7 @@ try:
 
             # Pull the headers
             P_DICT['headers'].append(data_column[0][1])
+            AREA_NUMBERS.append(area)
             del data_column[0]
 
             # Pull the observations into distinct lists for charting.
@@ -172,19 +174,17 @@ try:
     if P_DICT['showLegend']:
 
         # Amend the headers if there are any custom legend entries defined.
-        counter = 1
         final_headers = []
 
         headers = P_DICT['headers']
         # headers = [_ for _ in P_DICT['headers']]
         # headers = [_.decode('utf-8') for _ in P_DICT['headers']]
 
-        for header in headers:
-            if P_DICT[f'area{counter}Legend'] == "":
+        for number, header in zip(AREA_NUMBERS, headers):
+            if P_DICT[f'area{number}Legend'] == "":
                 final_headers.append(header)
             else:
-                final_headers.append(P_DICT[f'area{counter}Legend'])
-            counter += 1
+                final_headers.append(P_DICT[f'area{number}Legend'])
 
         # Set the legend
         # Reorder the headers and colors so that they fill by row instead of by column

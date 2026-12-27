@@ -951,14 +951,86 @@ class _ChartTestMixin:
         self.assertEqual(header, b'\x89PNG', "Output file does not have a valid PNG header.")
 
 
+class _LegendTestMixin:
+    """Mixin for charts whose legend labels are set per source (area, bar (flow), line, and scatter).
+
+    Subclasses must set LEGEND_PREFIX to the prefix of their per-source keys (e.g., 'line').
+    """
+    LEGEND_PREFIX: str = ''
+
+    def _render_with_labels(self, label_2: str, label_3: str) -> bytes:
+        """Render the chart with sources 1 and 3 plotted (2 unused), and return the image data."""
+        payload = copy.deepcopy(self._payload)
+        p_dict  = payload['p_dict']
+        prefix  = self.LEGEND_PREFIX
+        p_dict['showLegend']       = True
+        p_dict[f'{prefix}3Source'] = _CSV_FILENAME
+        p_dict[f'{prefix}2Legend'] = label_2
+        p_dict[f'{prefix}3Legend'] = label_3
+        _, log = _run_chart(self.SCRIPT, payload)
+        self.assertEqual(log.get('Critical', []), [], f"Critical errors logged: {log.get('Critical')}")
+        return self._output_file.read_bytes()
+
+    def test_legend_labels_match_source_numbers(self) -> None:
+        """A label should apply to its own source, even when a lower-numbered source is unused."""
+        baseline = self._render_with_labels(label_2='', label_3='')
+        self.assertEqual(self._render_with_labels(label_2='Unused', label_3=''), baseline)
+        self.assertNotEqual(self._render_with_labels(label_2='', label_3='Custom'), baseline)
+
+
+class TestAxisMinMax(unittest.TestCase):
+    """Tests for chart_tools._axis_min_max()."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Compute the bounds for every case in one subprocess, as chart_tools reads sys.argv on import."""
+        cls._cases = [
+            (0.0, 0.0192, '0', 'None'), (0.0, 0.0, 'None', 'None'), (-0.5, -0.1, 'None', 'None'),
+            (66.0, 72.0, 'None', 'None'), (1.0, 2.0, '0', '3')
+        ]
+        code = (
+            "import json, sys; cases = json.loads(sys.argv.pop()); import chart_tools; "
+            "print(json.dumps([chart_tools._axis_min_max(*case) for case in cases]))"
+        )
+        result = subprocess.run(
+            [sys.executable, '-c', code, json.dumps(cls._cases)],
+            cwd=str(SERVER_PLUGIN_PATH), capture_output=True, text=True, check=True
+        )
+        cls._bounds = json.loads(result.stdout.splitlines()[-1])
+
+    def test_small_values_are_not_flattened(self) -> None:
+        """The padding above a small maximum should be no more than 5%."""
+        self.assertEqual(self._bounds[0][0], 0.0)
+        self.assertAlmostEqual(self._bounds[0][1], 0.0192 * 1.05)
+
+    def test_all_zero_data(self) -> None:
+        """Data that are all zero should get a usable axis."""
+        self.assertEqual(self._bounds[1], [0.0, 1.0])
+
+    def test_negative_values_stay_inside_bounds(self) -> None:
+        """Automatic bounds should enclose negative data."""
+        self.assertAlmostEqual(self._bounds[2][0], -0.525)
+        self.assertAlmostEqual(self._bounds[2][1], -0.095)
+
+    def test_large_values_keep_proportional_padding(self) -> None:
+        """Large values should keep the padding they have always had."""
+        self.assertAlmostEqual(self._bounds[3][0], 66.0 - 66.0 ** -0.25)
+        self.assertAlmostEqual(self._bounds[3][1], 72.0 + 72.0 ** -0.25)
+
+    def test_user_bounds_are_unchanged(self) -> None:
+        """Bounds set by the user should be used as they are."""
+        self.assertEqual(self._bounds[4], [0.0, 3.0])
+
+
 # =============================================================================
 # Per-chart test classes
 # =============================================================================
 
-class TestChartArea(_ChartTestMixin, unittest.TestCase):
+class TestChartArea(_LegendTestMixin, _ChartTestMixin, unittest.TestCase):
     """Tests for chart_area.py."""
     SCRIPT          = 'Charts/chart_area.py'
     OUTPUT_FILENAME = 'test_chart_area.png'
+    LEGEND_PREFIX   = 'area'
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -973,10 +1045,11 @@ class TestChartArea(_ChartTestMixin, unittest.TestCase):
         self.assertEqual(log.get('Critical', []), [], f"Critical errors logged: {log.get('Critical')}")
 
 
-class TestChartBarFlow(_ChartTestMixin, unittest.TestCase):
+class TestChartBarFlow(_LegendTestMixin, _ChartTestMixin, unittest.TestCase):
     """Tests for chart_bar_flow.py."""
     SCRIPT          = 'Charts/chart_bar_flow.py'
     OUTPUT_FILENAME = 'test_chart_bar_flow.png'
+    LEGEND_PREFIX   = 'bar'
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -1050,10 +1123,11 @@ class TestChartCalendar(_ChartTestMixin, unittest.TestCase):
         cls._payload = _make_calendar_payload(cls._temp_dir.name)
 
 
-class TestChartLine(_ChartTestMixin, unittest.TestCase):
+class TestChartLine(_LegendTestMixin, _ChartTestMixin, unittest.TestCase):
     """Tests for chart_line.py."""
     SCRIPT          = 'Charts/chart_line.py'
     OUTPUT_FILENAME = 'test_chart_line.png'
+    LEGEND_PREFIX   = 'line'
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -1071,6 +1145,16 @@ class TestChartMultiline(_ChartTestMixin, unittest.TestCase):
         super().setUpClass()
         cls._payload = _make_multiline_payload(cls._temp_dir.name)
 
+    def test_font_size_is_applied(self) -> None:
+        """The device's font size setting should change the rendered text."""
+        images = []
+        for size in ('8', '16'):
+            payload = copy.deepcopy(self._payload)
+            payload['props']['multilineFontSize'] = size
+            _run_chart(self.SCRIPT, payload)
+            images.append(self._output_file.read_bytes())
+        self.assertNotEqual(images[0], images[1])
+
 
 class TestChartPolar(_ChartTestMixin, unittest.TestCase):
     """Tests for chart_polar.py."""
@@ -1083,10 +1167,11 @@ class TestChartPolar(_ChartTestMixin, unittest.TestCase):
         cls._payload = _make_polar_payload(cls._temp_dir.name, cls._temp_dir.name)
 
 
-class TestChartScatter(_ChartTestMixin, unittest.TestCase):
+class TestChartScatter(_LegendTestMixin, _ChartTestMixin, unittest.TestCase):
     """Tests for chart_scatter.py."""
     SCRIPT          = 'Charts/chart_scatter.py'
     OUTPUT_FILENAME = 'test_chart_scatter.png'
+    LEGEND_PREFIX   = 'group'
 
     @classmethod
     def setUpClass(cls) -> None:
