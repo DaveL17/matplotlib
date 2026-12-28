@@ -1,4 +1,4 @@
-### v2025.2.6
+### v2025.2.6 [released]
 - Adds a `View Image...` plugin menu item, which opens a web page for viewing the images in the plugin's "Save Images
   To" folder. Choosing an image from the list displays it. The page is delivered by the Indigo Web Server, so it also
   works from remote Indigo clients.
