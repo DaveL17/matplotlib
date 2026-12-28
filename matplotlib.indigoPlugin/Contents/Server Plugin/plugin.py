@@ -46,6 +46,7 @@ import DLFramework.DLFramework as Dave                     # noqa
 import audits                                               # noqa
 import color_utils                                          # noqa
 import csv_handling                                         # noqa
+import image_viewer                                         # noqa
 import maintenance                                         # noqa
 import theme_handling                                       # noqa
 import ui_lists                                             # noqa
@@ -2722,6 +2723,54 @@ class Plugin(indigo.PluginBase):
 
         # Write to log regardless of plugin debug level.
         indigo.server.log('Snapshot written to user home directory.')
+
+    # =============================================================================
+    def view_image(self, action: Any = None, dev: indigo.Device = None, caller_waiting_for_result: bool = False) -> indigo.Dict:  # noqa
+        """Return the View Image web page opened from the 'View Image...' plugin menu item.
+
+        Args:
+            action: The Indigo action instance containing the web request details in its props.
+            dev (indigo.Device): The Indigo device (passed by Indigo, not used).
+            caller_waiting_for_result (bool): Always True for web requests (not used).
+
+        Returns:
+            indigo.Dict: The HTTP reply containing the page's status, headers, and content.
+        """
+        reply = indigo.Dict()
+        reply['status']  = 200
+        reply['headers'] = indigo.Dict({'Content-Type': "text/html; charset=utf-8"})
+        reply['content'] = image_viewer.render_page(
+            names=image_viewer.get_image_names(self.pluginPrefs.get('chartPath', "")), plugin_id=self.pluginId
+        )
+        return reply
+
+    # =============================================================================
+    def view_image_file(self, action: Any = None, dev: indigo.Device = None, caller_waiting_for_result: bool = False) -> indigo.Dict:  # noqa
+        """Return an image requested by the View Image web page.
+
+        Only images listed on the page are returned. Any other name gets a 404 reply.
+
+        Args:
+            action: The Indigo action instance containing the web request details in its props.
+            dev (indigo.Device): The Indigo device (passed by Indigo, not used).
+            caller_waiting_for_result (bool): Always True for web requests (not used).
+
+        Returns:
+            indigo.Dict: The HTTP reply, which tells the Indigo Web Server to send the image file.
+        """
+        query_args = dict(action.props).get('url_query_args', {})
+        image_path = image_viewer.resolve_image(
+            folder=self.pluginPrefs.get('chartPath', ""), name=query_args.get('file-name', "")
+        )
+
+        if image_path is None:
+            reply = indigo.Dict()
+            reply['status']  = 404
+            reply['headers'] = indigo.Dict({'Content-Type': "text/plain; charset=utf-8"})
+            reply['content'] = "Image not found."
+            return reply
+
+        return indigo.utils.return_static_file(image_path, path_is_relative=False)
 
     # =============================================================================
     @staticmethod

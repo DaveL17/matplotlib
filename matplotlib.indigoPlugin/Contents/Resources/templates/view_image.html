@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Filled in by image_viewer.py using string.Template, so a literal dollar sign must be doubled. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>View Image</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #000000; color: #f2f2f7;
+       font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; }
+h1 { margin: 0 0 16px; font-size: 22px; font-weight: 700; }
+.card { background: #1c1c1e; border: 1px solid #3a3a3c; border-radius: 12px; overflow: hidden; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; background: #2c2c2e;
+            border-bottom: 1px solid #3a3a3c; }
+label { font-weight: 600; }
+select, button { min-height: 34px; padding: 6px 12px; border: 1px solid #636366; border-radius: 8px;
+                 background: #1c1c1e; color: #f2f2f7; font: inherit; }
+select { flex: 1 1 220px; min-width: 0; }
+button { font-weight: 600; cursor: pointer; }
+select:focus-visible, button:focus-visible { outline: 2px solid #64a1ff; outline-offset: 2px; }
+:disabled { opacity: 0.5; cursor: default; }
+.preview { padding: 16px; text-align: center; }
+.preview img { max-width: 100%; max-height: calc(100vh - 220px); }
+#message { margin: 0; color: #98989d; }
+[hidden] { display: none !important; }
+@media (max-width: 480px) { body { padding: 12px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>View Image</h1>
+<div class="card">
+<div class="controls">
+<label for="image">Image:</label>
+<select id="image" autocomplete="off" $disabled>
+<option value="" disabled selected hidden>Select an image...</option>
+$options
+</select>
+<button id="done" type="button">Done</button>
+</div>
+<div class="preview">
+<p id="message" role="status">$message</p>
+<img id="preview" alt="" hidden>
+</div>
+</div>
+</main>
+<script>
+const imageUrl = "$image_url";
+const select   = document.getElementById("image");
+const preview  = document.getElementById("preview");
+const message  = document.getElementById("message");
+
+function showMessage(text) {
+    message.textContent = text;
+    message.hidden = false;
+    preview.hidden = true;
+}
+
+preview.addEventListener("load", () => {
+    message.hidden = true;
+    preview.hidden = false;
+});
+
+preview.addEventListener("error", () => {
+    // Clearing the preview isn't a failure.
+    if (preview.hasAttribute("src")) {
+        showMessage("The image couldn't be loaded. It may have been moved or deleted.");
+    }
+});
+
+select.addEventListener("change", () => {
+    // Any image already on the page stays there until the new one is ready.
+    if (preview.hidden) {
+        showMessage("Loading...");
+    }
+    preview.alt = select.value;
+    // The time makes each address unique, so the browser never shows an old copy of a redrawn chart.
+    preview.src = imageUrl + "?file-name=" + encodeURIComponent(select.value) + "&time=" + Date.now();
+});
+
+document.getElementById("done").addEventListener("click", () => {
+    preview.removeAttribute("src");
+    // Browsers may not let a page close a window that it didn't open, so say what to do if it's still here.
+    showMessage("You can close this window.");
+    window.close();
+});
+</script>
+</body>
+</html>

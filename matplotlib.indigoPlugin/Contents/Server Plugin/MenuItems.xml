@@ -392,4 +392,11 @@
 	</ConfigUI>
 </MenuItem>
 
+<!-- ==========================  View Image  ========================== -->
+<!-- Opens a web page served by the plugin (see the view_image action) so that it also works from remote clients. -->
+<MenuItem id="viewImage">
+	<Name>View Image...</Name>
+	<URL>/message/com.fogbert.indigoplugin.matplotlib/view_image</URL>
+</MenuItem>
+
 </MenuItems>

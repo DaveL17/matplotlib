@@ -112,4 +112,17 @@
         <CallbackMethod>save_snapshot</CallbackMethod>
     </Action>
 
+    <!-- ============================= View Image ============================= -->
+    <!-- Serves the View Image web page -->
+    <Action id="view_image" uiPath="hidden">
+        <Name>View Image Page</Name>
+        <CallbackMethod>view_image</CallbackMethod>
+    </Action>
+
+    <!-- Serves the images shown on the View Image web page -->
+    <Action id="view_image_file" uiPath="hidden">
+        <Name>View Image File</Name>
+        <CallbackMethod>view_image_file</CallbackMethod>
+    </Action>
+
 </Actions>

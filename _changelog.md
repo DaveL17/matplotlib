@@ -1,4 +1,6 @@
 ### v2025.2.6
+- Adds a `View Image...` plugin menu item, which opens a web page for viewing the images in the plugin's "Save Images
+  To" folder. It also works from remote Indigo clients.
 - Fixes the font size setting of multiline text devices being ignored, so text was always drawn at the default size and
   could run past the edge of the image.
 - Fixes custom legend labels being applied to the wrong source in area, bar (flow), line, and scatter charts when a
