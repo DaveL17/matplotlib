@@ -24,6 +24,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Tuple
+# Third-party Modules
+import numpy as np
+from matplotlib import pyplot as plt
 
 SERVER_PLUGIN_PATH = Path(__file__).parent.parent / "matplotlib.indigoPlugin" / "Contents" / "Server Plugin"
 _STYLESHEET_ID     = "1331356132"  # Device ID used for the test stylesheet's filename
@@ -1128,6 +1131,26 @@ class TestChartLine(_LegendTestMixin, _ChartTestMixin, unittest.TestCase):
     SCRIPT          = 'Charts/chart_line.py'
     OUTPUT_FILENAME = 'test_chart_line.png'
     LEGEND_PREFIX   = 'line'
+
+    def _render_legend(self, filled: bool) -> np.ndarray:
+        """Render three labeled lines, optionally filling the first, and return the pixels below the plot area."""
+        payload = copy.deepcopy(self._payload)
+        p_dict  = payload['p_dict']
+        p_dict['showLegend'] = True
+        p_dict['line1Fill']  = filled
+        for n in range(1, 4):
+            p_dict[f'line{n}Source'] = _CSV_FILENAME
+            p_dict[f'line{n}Legend'] = f'Line {n}'
+        _, log = _run_chart(self.SCRIPT, payload)
+        self.assertEqual(log.get('Critical', []), [], f"Critical errors logged: {log.get('Critical')}")
+        image = plt.imread(self._output_file)
+        return image[int(image.shape[0] * 0.9):]
+
+    def test_fill_does_not_shift_legend_markers(self) -> None:
+        """A filled line shouldn't change the legend, whose markers should all be lines."""
+        legend = self._render_legend(filled=False)
+        self.assertGreater(np.ptp(legend), 0, "The legend isn't in the part of the image being compared.")
+        np.testing.assert_array_equal(self._render_legend(filled=True), legend)
 
     @classmethod
     def setUpClass(cls) -> None:

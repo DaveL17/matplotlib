@@ -7,7 +7,7 @@ All steps required to generate line charts.
 
 # Built-in Modules
 import itertools
-from typing import Dict, List
+from typing import Any, Dict, List
 # Third-party Modules
 from matplotlib import pyplot as plt
 # My modules
@@ -20,7 +20,7 @@ K_DICT: dict              = PAYLOAD['k_dict']
 PLUG_DICT: dict           = PAYLOAD['prefs']
 PROPS: dict               = PAYLOAD['props']
 CHART_NAME: str           = PROPS['name']
-LINE_COLORS: List[str]    = []
+LINES: List[Any]          = []  # The plotted lines, in the same order as the headers
 LINE_NUMBERS: List[int]   = []  # The number of each plotted line, in the same order as the headers
 
 chart_tools.chart_startup(file_name=__file__, props=PROPS, plug_dict=PLUG_DICT, payload=PAYLOAD, logger=LOG)
@@ -60,9 +60,6 @@ try:
                     f"[{CHART_NAME}] Area {line} color is the same as the background color (so you may not be able to "
                     f"see it)."
                 )
-
-            # Add line color to list for later use
-            LINE_COLORS.append(P_DICT[f'line{line}Color'])
 
             data_path = PLUG_DICT['dataPath']
             line_source = P_DICT[f'line{line}Source']
@@ -123,7 +120,7 @@ try:
                 logger=LOG
             )
 
-            ax.plot(
+            LINES += ax.plot(
                 P_DICT[f'x_obs{line}'],
                 y_data,
                 color=P_DICT[f'line{line}Color'],
@@ -180,15 +177,17 @@ try:
                 final_headers.append(P_DICT[f'line{number}Legend'])
 
         # Set the legend
-        # Reorder the headers and colors so that they fill by row instead of by column
+        # Reorder the headers and lines so that they fill by row instead of by column
         num_col = int(P_DICT['legendColumns'])
         iter_headers = itertools.chain(*[final_headers[i::num_col] for i in range(num_col)])
         final_headers = list(iter_headers)
 
-        iter_colors = itertools.chain(*[LINE_COLORS[i::num_col] for i in range(num_col)])
-        final_colors = list(iter_colors)
+        iter_lines = itertools.chain(*[LINES[i::num_col] for i in range(num_col)])
+        final_lines = list(iter_lines)
 
+        # Name the lines explicitly. Otherwise, the legend also counts filled areas, which shifts the markers.
         legend = ax.legend(
+            final_lines,
             final_headers,
             loc='upper center',
             bbox_to_anchor=(0.5, -0.15),
@@ -198,10 +197,6 @@ try:
 
         # Set legend font color
         _ = [text.set_color(P_DICT['fontColor']) for text in legend.get_texts()]
-
-        # Set legend line color
-        num_handles = len(legend.legend_handles)
-        _ = [legend.legend_handles[_].set_color(final_colors[_]) for _ in range(0, num_handles)]
 
         frame = legend.get_frame()
         frame.set_alpha(0)

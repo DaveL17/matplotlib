@@ -1,3 +1,7 @@
+### v2025.2.7
+- Fixes line chart legends showing a solid block for the wrong line when another line is filled.
+- Fixes line chart legends with more than one row showing the wrong line style or marker next to a label.
+
 ### v2025.2.6 [released]
 - Adds a `View Image...` plugin menu item, which opens a web page for viewing the images in the plugin's "Save Images
   To" folder. Choosing an image from the list displays it. The page is delivered by the Indigo Web Server, so it also
